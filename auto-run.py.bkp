@@ -1,0 +1,106 @@
+from selenium import webdriver
+from selenium.webdriver.common.by import By
+from selenium.webdriver.chrome.service import Service
+from selenium.webdriver.support.ui import WebDriverWait
+from selenium.webdriver.support import expected_conditions as EC
+import pyautogui as auto
+import time
+import os
+from dotenv import load_dotenv
+
+load_dotenv()
+
+# Definindo opções do navegador para permitir notificações
+options = webdriver.ChromeOptions()
+options.add_argument('--disable-infobars')
+options.add_argument('--start-maximized')
+options.add_argument('--private')
+options.add_experimental_option("useAutomationExtension", False)
+options.add_experimental_option("excludeSwitches", ["enable-automation"])
+options.add_experimental_option("prefs", {
+    "profile.default_content_setting_values.notifications": 1,  # Permitir notificações
+    "credentials_enable_service": False,
+    "profile.password_manager_enabled": False
+})
+
+# Iniciando o navegador
+browser_driver = Service('/usr/lib/chromium-browser/chromedriver')
+driver = webdriver.Chrome(options=options, service=browser_driver)
+wait = WebDriverWait(driver, 20)  # Espera explícita de até 20 segundos
+
+driver.get('https://planetis.seeflex.com.br/users/login')
+time.sleep(5)
+
+# Entrando em tela cheia
+auto.hotkey('f11')
+
+# Zoom de 50%
+driver.execute_script("document.body.style.zoom='50%'")
+
+# Credenciais de login
+username = "suporte2"
+password = "N3wn3t2@18"
+
+# Realizando login
+username_input = driver.find_element(By.ID, 'user_username')
+password_input = driver.find_element(By.ID, 'user_password')
+username_input.send_keys(username)
+password_input.send_keys(password)
+password_input.submit()
+
+time.sleep(10)
+
+# Função para executar o processo desejado
+def processar_veiculos():
+    try:
+        # Clica no botão com a class "icone_veiculos_mapa"
+        botao_mapa = wait.until(EC.element_to_be_clickable((By.CLASS_NAME, 'icone_veiculos_mapa')))
+        botao_mapa.click()
+        print("Clicou no botão 'icone_veiculos_mapa'")
+        
+        time.sleep(2)  # Aguarda o mapa carregar
+
+        # Encontra o contêiner com a classe "lista-veiculos" e obtém seus filhos
+        container_veiculos = driver.find_element(By.CLASS_NAME, 'lista-veiculos')
+        veiculos = container_veiculos.find_elements(By.XPATH, "./*")  # Pega todos os filhos diretos (veículos)
+
+        for veiculo in veiculos:
+            try:
+                # Rolar até que o veículo esteja visível na tela
+                driver.execute_script("arguments[0].scrollIntoView(true);", veiculo)
+                
+                # Espera o veículo ser clicável e clica nele
+                wait.until(EC.element_to_be_clickable(veiculo)).click()
+                print(f"Clicou no veículo.")
+
+                # Aguarda 20 segundos
+                time.sleep(20)
+
+                # Clica no botão com a class "seta" para voltar ao menu
+                botao_seta = wait.until(EC.element_to_be_clickable((By.CLASS_NAME, 'seta')))
+                botao_seta.click()
+                print("Clicou no botão 'seta' para voltar")
+
+                # Aguarda 2 segundos para garantir que a página voltou ao menu
+                time.sleep(2)
+
+                # Clica novamente no botão de mapa para reabrir a lista de veículos
+                botao_mapa = wait.until(EC.element_to_be_clickable((By.CLASS_NAME, 'icone_veiculos_mapa')))
+                botao_mapa.click()
+                print("Reabriu o mapa de veículos")
+
+                # Aguarda 2 segundos para a lista carregar novamente
+                time.sleep(2)
+
+            except Exception as e:
+                print(f"Erro ao processar um veículo: {e}")
+
+    except Exception as e:
+        print(f"Erro ao acessar a lista de veículos: {e}")
+
+# Loop para repetir o processo
+while True:
+    processar_veiculos()
+    # Aguarda 20 segundos antes de repetir o processo
+    time.sleep(20)
+
